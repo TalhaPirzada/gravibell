@@ -188,7 +188,7 @@ jobs:
           with open(archive_name, "rb") as file:
               checksum = hashlib.sha256(file.read()).hexdigest()
 
-          with open(f"{archive_name}.sha256", "w", encoding="utf-8") as file:
+          with open(f"{archive_name}.sha256", "w", encoding="utf-8", newline="\n") as file:
               file.write(f"{checksum}  {archive_name}\n")
 
           print(f"Created: {archive_name}")
