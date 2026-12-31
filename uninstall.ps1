@@ -1,4 +1,4 @@
-# PowerShell Uninstaller for Antigravity Desktop Notifier (Windows)
+# PowerShell Uninstaller for Gravibell (Windows)
 [CmdletBinding()]
 param(
     [switch]$KeepConfig,
@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "Uninstalling Antigravity Desktop Notifier (Windows)" -ForegroundColor Cyan
+Write-Host "Uninstalling Gravibell (Windows)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path

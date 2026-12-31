@@ -9,18 +9,21 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .config import load_config, update_config_value
 from .doctor import run_diagnostics
 from .hooks import handle_hook_event
 from .installer import check_status, install_hooks, uninstall_hooks
+from .logger import get_logger
 from .metrics import get_history, get_metrics
 from .notifier import Notifier
 from .watcher import TranscriptWatcher
+from .webhook import SEND_COMMAND, send_from_environment
 
 BANNER = (
     "==================================================\n"
-    "Antigravity Desktop Notifier (agy-notify)\n"
-    "Event-driven lifecycle notifications for Antigravity\n"
+    f"Gravibell {__version__} (agy-notify)\n"
+    "Desktop alerts for Google Antigravity\n"
     "=================================================="
 )
 TEST_PAUSE_SECONDS = 1.2
@@ -32,7 +35,7 @@ SOUND_SETTINGS = (
 )
 BOOLEANS = {"true": True, "false": False}
 
-Handler = Callable[[argparse.Namespace], None]
+Handler = Callable[[argparse.Namespace], "int | None"]
 TestCase = Callable[[Notifier, str], bool]
 
 
@@ -167,7 +170,7 @@ def cmd_doctor(_args: argparse.Namespace) -> None:
         print(f"{f'[{status}]'.ljust(8)} {check.ljust(26)} : {detail}")
     print("\n" + "=" * 50)
     if all(status == "PASS" for _, status, _ in results):
-        print("Diagnostic summary: All checks passed. System ready for production.")
+        print("Diagnostic summary: All checks passed.")
     else:
         print("Diagnostic summary: Review warnings/failures listed above.")
 
@@ -266,6 +269,15 @@ def cmd_watch(args: argparse.Namespace) -> None:
     TranscriptWatcher().watch_loop(poll_interval=args.interval)
 
 
+def cmd_send_webhook(_args: argparse.Namespace) -> int:
+    """Send the webhook a finished alert left behind, logging any failure."""
+    reason = send_from_environment()
+    if not reason:
+        return 0
+    get_logger().warning("Webhook was not delivered: %s", reason)
+    return 1
+
+
 COMMANDS: dict[str, Handler] = {
     "hook": cmd_hook,
     "test": cmd_test,
@@ -277,15 +289,17 @@ COMMANDS: dict[str, Handler] = {
     "status": cmd_status,
     "config": cmd_config,
     "watch": cmd_watch,
+    SEND_COMMAND: cmd_send_webhook,
 }
 
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the argument parser with all sub-commands."""
     parser = argparse.ArgumentParser(
-        description="Antigravity Desktop Notifier: Cross-platform lifecycle notifications."
+        description="Gravibell: desktop alerts for Google Antigravity."
     )
-    commands = parser.add_subparsers(dest="command", help="Command to run")
+    parser.add_argument("--version", action="version", version=f"Gravibell {__version__}")
+    commands = parser.add_subparsers(dest="command", help="Command to run", metavar="COMMAND")
     commands.add_parser("hook", help="Antigravity lifecycle hook runner (invoked by IDE)")
     test = commands.add_parser("test", help="Test desktop notifications and sounds")
     test.add_argument(
@@ -309,16 +323,17 @@ def build_parser() -> argparse.ArgumentParser:
     config.add_argument("val", nargs="?", help="Configuration value")
     watch = commands.add_parser("watch", help="Watch active conversation transcripts")
     watch.add_argument("--interval", type=float, default=1.0, help="Polling seconds")
+    commands.add_parser(SEND_COMMAND)  # internal, so it has no help text
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> None:
-    """Parse ``argv`` and run the selected command."""
+def main(argv: Sequence[str] | None = None) -> int:
+    """Parse ``argv``, run the selected command and return its exit code."""
     parser = build_parser()
     args = parser.parse_args(argv)
     handler = COMMANDS.get(args.command)
     if handler is None:
         print(BANNER)
         parser.print_help()
-        return
-    handler(args)
+        return 0
+    return handler(args) or 0

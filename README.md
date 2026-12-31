@@ -1,86 +1,55 @@
 <div align="center">
 
-<img src="docs/screenshots/icon.png" alt="Antigravity Desktop Notifier" width="112" />
+<img src="docs/screenshots/icon.png" alt="Gravibell" width="112" />
 
-# Antigravity Desktop Notifier (`agy-notify`)
+# Gravibell
 
-**Stop babysitting concurrent Antigravity agents.**  
-Event-driven native desktop notifications, audio alerts, and webhooks for **macOS**, **Windows**, and **Linux**.
+**Know the moment your Antigravity agent needs you.**  
+Desktop alerts with sound for **macOS**, **Windows** and **Linux**, with optional forwarding to Slack, Discord or ntfy.
 
-[![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-2563eb)](#platform-dispatch-matrix)
-[![Dependencies](https://img.shields.io/badge/dependencies-zero%20external-10b981)](#core-capabilities)
-[![Architecture](https://img.shields.io/badge/architecture-event--driven%20hooks-f97316)](#how-it-works)
-[![Python](https://img.shields.io/badge/python-3.9%2B-3776ab)](#installation)
+[![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-2563eb)](#-platform-dispatch-matrix)
+[![Dependencies](https://img.shields.io/badge/dependencies-zero%20external-10b981)](#-what-it-does)
+[![Python](https://img.shields.io/badge/python-3.9%2B-3776ab)](#-installation)
 
-[Demo](#-demo) • [Snapshots](#-snapshots) • [Quick Start](#-installation) • [CLI Reference](#-cli-reference) • [Configuration](#-configuration)
-
-</div>
-
----
-
-## Why `agy-notify`?
-
-Google Antigravity doesn't ship built-in desktop notifications. When you run multiple Antigravity sessions concurrently across workspaces, you either waste focus constantly switching tabs to check progress—or an agent sits blocked waiting on a permission prompt or an `ask_question` input.
-
-`agy-notify` solves this without heavy background polling. It plugs directly into Antigravity's native lifecycle hooks (`PreToolUse` and `Stop`) and dispatches branded OS notifications in **~17 ms** the instant an agent needs your attention or finishes a turn.
-
----
-
-## 🎬 Demo
-
-<div align="center">
-
-![Antigravity Desktop Notifier Demo](docs/screenshots/demo.gif)
-
-**[▶ Watch full 720p MP4 demo with soundtrack & UI chimes](docs/media/agy-notify-demo.mp4)**
+[What it does](#-what-it-does) • [Download](#-download-prebuilt-binaries) • [Install](#-installation) • [Commands](#-cli-reference) • [Settings](#-configuration)
 
 </div>
 
 ---
 
-## 📸 Snapshots
+When you run several Google Antigravity agents at once, one of them can sit waiting for an answer while you work in another window. Gravibell shows an alert when an agent:
 
-| Native OS Banners & Overview | Diagnostics, Live Test & Metrics |
-| :---: | :---: |
-| ![Showcase](docs/screenshots/showcase.png) | ![CLI Diagnostics and Metrics](docs/screenshots/cli-metrics.png) |
+- **asks to run a command outside the sandbox**
+- **asks you a question**
+- **finishes its turn**
+- **stops with an error** or reaches its step limit
 
-<details>
-<summary><strong>View Hook Architecture Diagram & Raw CLI Capture</strong></summary>
+![agy-notify doctor reporting that every check passed](docs/screenshots/doctor.svg)
 
-<br/>
+> Gravibell is an unofficial project and isn't affiliated with Google. It used to be called *Antigravity Desktop Notifier*; the command is still `agy-notify`.
 
-![Hook Architecture](docs/screenshots/architecture.png)
+### Doesn't Antigravity have notifications already?
 
-![agy-notify CLI output](docs/screenshots/cli.svg)
-
-</details>
+Yes. Antigravity can show system notifications and play a sound (**Preferences → Notifications**). Gravibell is for when you want more control: quiet hours, forwarding to Slack, Discord or ntfy, spoken alerts, a different sound for each kind of alert on macOS, and a history you can look back through. If you use both, turn the built-in ones off so you don't get two alerts.
 
 ---
 
-## ✨ Core Capabilities
+## ✨ What it does
 
-- **Zero-Polling Hook Integration**: Hooks directly into Antigravity's `PreToolUse` and `Stop` JSON stdin/stdout lifecycle loop—zero background CPU waste.
-- **Zero External Dependencies**: Runs on pure Python 3.9+ standard library and built-in OS notification dispatchers.
-- **Official Brand Assets**: High-resolution Antigravity icons on macOS (native `.app` bundle), Windows 10/11 (Toast `appLogoOverride`), and Linux (`notify-send -i`).
-- **Four Lifecycle Triggers**:
-  | Event | Hook Trigger | When It Fires |
-  | :--- | :--- | :--- |
-  | **Permission Required** | `PreToolUse` | Before `run_command` sandbox elevation or tool approval prompts |
-  | **Input Needed** | `PreToolUse` | When `ask_question` pauses execution waiting for your response |
-  | **Task Completed** | `Stop` | On `NO_TOOL_CALL` termination when the agent finishes its turn |
-  | **Execution Error** | `Stop` | On runtime `ERROR` or invocation step limits (`MAX_INVOCATIONS`) |
-- **Built-in Diagnostics (`doctor`)**: Verifies OS environment, Python runtime, notification dispatcher, audio backend, icon assets, storage permissions, and hook registration.
-- **Metrics & Audit Ledger (`metrics`, `history`)**: Records every dispatched event and delivery latency to a local append-only JSONL ledger.
-- **Smart Noise Control**: Configurable duplicate suppression cooldown, **Quiet Hours** audio muting, optional spoken voice announcements, and IDE window focus-on-alert.
-- **Remote Webhooks**: Asynchronous non-blocking forwarding to **Slack**, **Discord**, **ntfy**, or any custom HTTP endpoint.
+- **Nothing runs in the background.** Antigravity starts `agy-notify` through its own hooks, before each tool call and when an agent stops.
+- **It never approves anything for you.** Gravibell answers every tool call with `allow`, which in Antigravity means "carry on with the normal permission checks".
+- **Nothing extra to install.** It uses only Python's standard library and what your system already has.
+- **Keeps the noise down.** Repeated alerts are skipped, and quiet hours mute the sound.
+- **Checks itself.** `agy-notify doctor` finds setup problems, and `agy-notify history` lists past alerts.
 
----
+| Alert | Hook | When |
+| :--- | :--- | :--- |
+| **Permission Required** | `PreToolUse` | A command asks to run outside the sandbox. To be told about every tool call, set `notify_on_all_commands` to `true`. |
+| **Input Needed** | `PreToolUse` | The agent uses `ask_question` |
+| **Task Completed** | `Stop` | The agent finished its turn |
+| **Execution Error** | `Stop` | The agent stopped with an error or reached its step limit |
 
-## 🧠 How It Works
-
-1. **Lifecycle Hook Fires** — Antigravity invokes `agy-notify hook` on `PreToolUse` or `Stop`, passing the event payload via `stdin`.
-2. **Event Classification & Policy** — `agy-notify` classifies the event, applies cooldown deduplication and Quiet Hours rules, logs telemetry to `~/.config/antigravity-notifier`, and returns `{"decision": "allow"}` on `stdout`.
-3. **Native Dispatch + Webhook** — Sends a native desktop banner + audio cue via the OS subsystem and forwards asynchronously to any configured webhook.
+Alert history and settings stay on your computer, in `~/.config/antigravity-notifier`. Alert text leaves it only if you set a webhook.
 
 ---
 
@@ -94,7 +63,12 @@ Prebuilt standalone executables are attached to every [GitHub Release](../../rel
 | **Windows** (`x86_64`) | `agy-notify-<version>-windows-x86_64.zip` |
 | **Linux** (`x86_64`) | `agy-notify-<version>-linux-x86_64.tar.gz` |
 
-Each archive includes a `.sha256` checksum. Extract the archive and run `./agy-notify install` (`agy-notify.exe install` on Windows). Keep the `assets/` folder (and `bin/Antigravity Notifier.app` on macOS) next to the executable.
+Each archive includes a `.sha256` checksum. Unpack it somewhere permanent and run `./agy-notify install` (`.\agy-notify.exe install` on Windows). Keep the `assets/` folder (and `bin/Antigravity Notifier.app` on macOS) next to the executable.
+
+The apps aren't signed, so your system may block the first start:
+
+- **macOS:** click **Done**, then go to System Settings → Privacy & Security and click **Open Anyway**.
+- **Windows:** choose **More info → Run anyway**.
 
 ---
 
@@ -144,7 +118,7 @@ agy-notify status
 # View aggregate delivery rate and event counts
 agy-notify metrics
 
-# View recent notification audit history with dispatch latency
+# View recent alerts. LATENCY is the time taken to hand the alert to your system.
 agy-notify history --limit 20
 ```
 
@@ -189,8 +163,16 @@ agy-notify config set quiet_hours.enabled true
 agy-notify config set quiet_hours.start 22:00
 agy-notify config set quiet_hours.end 08:00
 
-# Forward alerts asynchronously to Slack, Discord, or ntfy
+# Forward alerts to Slack, Discord, ntfy or any address that accepts JSON
 agy-notify config set webhook_url "https://hooks.slack.com/services/..."
+agy-notify config set webhook_url "https://discord.com/api/webhooks/..."
+agy-notify config set webhook_url "https://ntfy.sh/your-secret-topic"
+
+# Your own ntfy server, if its address doesn't start with "ntfy."
+agy-notify config set webhook_type ntfy
+
+# Stop forwarding
+agy-notify config set webhook_url ""
 
 # Enable spoken voice announcements
 agy-notify config set voice_enabled true
@@ -201,6 +183,8 @@ agy-notify config set focus_window_on_alert true
 # Adjust duplicate event suppression cooldown (seconds)
 agy-notify config set cooldown_seconds 5
 ```
+
+Forwarded alerts contain the alert text, which can include a command or a question from your agent. On ntfy.sh, anyone who knows a topic's name can read it, so choose one that's hard to guess. If an alert can't be delivered, the reason is in `~/.config/antigravity-notifier/notifier.log`.
 
 ---
 
@@ -232,10 +216,9 @@ Both uninstallers remove the hook entry from `~/.gemini/config/hooks.json` (and 
 │   ├── agy-notify.bat            # Windows cmd launcher
 │   └── Antigravity Notifier.app/ # macOS branded Notification Center applet
 ├── docs/
-│   ├── media/                    # Full demo video (agy-notify-demo.mp4)
-│   └── screenshots/              # README snapshots, animated GIF, and CLI SVG
-├── lib/                          # Compatibility shim package re-exporting src/agy_notify
-├── packaging/                    # PyInstaller release entrypoint
+│   ├── media/                    # Demo video from before the rename
+│   └── screenshots/              # Images
+├── packaging/                    # Release entry point, smoke test and release notes
 ├── src/agy_notify/
 │   ├── backends/                 # Platform backends (macos.py, windows.py, linux.py)
 │   ├── cli.py                    # CLI commands & argument parser
@@ -247,10 +230,10 @@ Both uninstallers remove the hook entry from `~/.gemini/config/hooks.json` (and 
 │   ├── metrics.py                # JSONL audit ledger & delivery telemetry
 │   ├── notifier.py               # Core notification orchestrator
 │   ├── quiet.py                  # Quiet hours schedule evaluator
-│   └── webhook.py                # Async HTTP webhook dispatcher
+│   └── webhook.py                # Slack, Discord, ntfy and generic webhooks
 ├── install.sh / install.ps1      # Automated installers
 ├── uninstall.sh / uninstall.ps1  # Automated uninstallers
-└── test_suite.py                 # Unit test suite
+└── test_suite.py                 # Tests
 ```
 
 ---
@@ -261,9 +244,9 @@ Both uninstallers remove the hook entry from `~/.gemini/config/hooks.json` (and 
 python test_suite.py
 ```
 
-Pushing a `v*.*.*` tag triggers `.github/workflows/release.yml` to run tests, build standalone binaries for macOS (`arm64`), Windows (`x86_64`), and Linux (`x86_64`) via PyInstaller, smoke-test each build, and publish release archives with `.sha256` checksums:
+Every push is tested and built on macOS, Windows and Linux. A push to `main` also updates the [newest build](../../releases/tag/latest), and a version tag publishes a numbered release. Update `packaging/release_notes.md` and the version in `src/agy_notify/__init__.py` and `plugin.json` first:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.1
+git push origin v1.0.1
 ```

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# macOS & Linux Uninstaller for Antigravity Desktop Notifier
+# macOS & Linux Uninstaller for Gravibell
 set -e
 
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
@@ -18,7 +18,7 @@ usage() {
     cat <<EOF
 Usage: $(basename "$0") [OPTIONS]
 
-Uninstall Antigravity Desktop Notifier hooks, CLI symlink, and local state.
+Uninstall Gravibell hooks, CLI symlink, and local state.
 
 Options:
   --keep-config        Preserve configuration, logs, and history in ~/.config/antigravity-notifier
@@ -54,7 +54,7 @@ done
 
 OS="$(uname -s)"
 echo "=========================================================="
-echo "Uninstalling Antigravity Desktop Notifier ($OS)"
+echo "Uninstalling Gravibell ($OS)"
 echo "=========================================================="
 
 run_cli_uninstall() {

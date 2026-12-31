@@ -1,4 +1,9 @@
-"""Windows backend using PowerShell WinRT toast notifications."""
+"""Windows backend using PowerShell WinRT toast notifications.
+
+Alert text comes from the agent, so it must never become part of a script. The
+scripts below are fixed; the text reaches them through environment variables,
+which PowerShell reads as plain data.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +14,27 @@ from .base import Backend
 from .common import spawn
 
 POWERSHELL = ["powershell", "-NoProfile", "-NonInteractive", "-Command"]
+TOAST_VARIABLE = "AGY_TOAST_XML"
+SPEECH_VARIABLE = "AGY_SPEECH_TEXT"
+LOAD_SCRIPT = (
+    "$ErrorActionPreference = 'Stop'\n"
+    "[Windows.UI.Notifications.ToastNotificationManager, "
+    "Windows.UI.Notifications, ContentType = WindowsRuntime] > $null\n"
+    "[Windows.Data.Xml.Dom.XmlDocument, "
+    "Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] > $null\n"
+    "$doc = [Windows.Data.Xml.Dom.XmlDocument]::new()\n"
+    f"$doc.LoadXml($env:{TOAST_VARIABLE})\n"
+)
+SHOW_SCRIPT = LOAD_SCRIPT + (
+    "$toast = [Windows.UI.Notifications.ToastNotification]::new($doc)\n"
+    "[Windows.UI.Notifications.ToastNotificationManager]"
+    "::CreateToastNotifier('Antigravity').Show($toast)"
+)
+SPEAK_SCRIPT = (
+    "Add-Type -AssemblyName System.Speech; "
+    "(New-Object System.Speech.Synthesis.SpeechSynthesizer)"
+    f".Speak($env:{SPEECH_VARIABLE})"
+)
 FOCUS_SCRIPT = (
     '$p = Get-Process | Where-Object { $_.MainWindowTitle -like "*Antigravity*" }'
     " | Select-Object -First 1\n"
@@ -30,41 +56,28 @@ def _icon_xml() -> str:
     return f'<image placement="appLogoOverride" src="{source}"/>'
 
 
-def build_script(title: str, subtitle: str, message: str) -> str:
-    """Build the PowerShell script that shows the toast notification."""
+def build_toast_xml(title: str, subtitle: str, message: str) -> str:
+    """Build the toast document, with all text escaped for XML."""
     header = escape(f"{title} - {subtitle}" if subtitle else title)
     return (
-        "[Windows.UI.Notifications.ToastNotificationManager, "
-        "Windows.UI.Notifications, ContentType = WindowsRuntime] > $null\n"
-        "$xml = @'\n"
         '<toast><visual><binding template="ToastGeneric">'
         f"<text>{header}</text><text>{escape(message)}</text>{_icon_xml()}"
         "</binding></visual>"
-        '<audio src="ms-winsoundevent:Notification.Default"/></toast>\n'
-        "'@\n"
-        "$doc = [Windows.Data.Xml.Dom.XmlDocument]::new()\n"
-        "$doc.LoadXml($xml)\n"
-        "$toast = [Windows.UI.Notifications.ToastNotification]::new($doc)\n"
-        "[Windows.UI.Notifications.ToastNotificationManager]"
-        '::CreateToastNotifier("Antigravity").Show($toast)'
+        '<audio src="ms-winsoundevent:Notification.Default"/></toast>'
     )
 
 
 def notify(title: str, subtitle: str, message: str, sound: str | None) -> None:
     """Show a toast notification; the system sound event replaces ``sound``."""
     del sound
-    spawn([*POWERSHELL, build_script(title, subtitle, message)])
+    xml = build_toast_xml(title, subtitle, message)
+    spawn([*POWERSHELL, SHOW_SCRIPT], {TOAST_VARIABLE: xml})
 
 
 def speak(text: str, voice: str) -> None:
     """Speak ``text`` with the .NET speech synthesizer."""
     del voice
-    safe = text.replace("'", "''")
-    script = (
-        "Add-Type -AssemblyName System.Speech; "
-        f"(New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak('{safe}')"
-    )
-    spawn([*POWERSHELL, script])
+    spawn([*POWERSHELL, SPEAK_SCRIPT], {SPEECH_VARIABLE: text})
 
 
 def focus() -> None:

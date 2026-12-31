@@ -13,7 +13,7 @@ from .config import load_config
 from .logger import get_logger
 from .metrics import record_event
 from .quiet import is_quiet_time
-from .webhook import dispatch_webhook_async
+from .webhook import dispatch_webhook
 
 
 class Notifier:
@@ -70,6 +70,7 @@ class Notifier:
         """Send one notification; return whether it was delivered."""
         if not self.config.get("enabled", True):
             return False
+        title, subtitle, message = map(messages.clean_text, (title, subtitle, message))
         summary = f"{subtitle} - {message}" if subtitle else message
         if cooldown.is_duplicate(summary, float(self.config.get("cooldown_seconds", 3))):
             self.logger.debug("Suppressed duplicate notification: %s", summary)
@@ -85,9 +86,15 @@ class Notifier:
         if not quiet:
             self._speak(title, subtitle, message)
         self._focus()
-        dispatch_webhook_async(
-            self.config.get("webhook_url"), title, subtitle, message, event_type, workspace
-        )
+        alert = {
+            "event": event_type,
+            "title": title,
+            "subtitle": subtitle,
+            "message": message,
+            "workspace": workspace,
+        }
+        service = str(self.config.get("webhook_type", "auto"))
+        dispatch_webhook(self.config.get("webhook_url"), alert, service)
         return delivered
 
     def _notify_event(self, event_type: str, body: str, workspace: str) -> bool:

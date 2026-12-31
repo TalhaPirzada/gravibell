@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
+
+TEXT_LIMIT = 500
+UNPRINTABLE = re.compile("[\x00-\x1f\x7f-\x9f\ufffe\uffff]+")
 
 SUBTITLES = {
     "permission": "Permission Required",
@@ -10,6 +14,12 @@ SUBTITLES = {
     "complete": "Task Completed",
     "error": "Execution Error",
 }
+
+
+def clean_text(text: str) -> str:
+    """Make ``text`` a single short line that every notification system accepts."""
+    valid = text.encode("utf-8", "replace").decode("utf-8")
+    return truncate(UNPRINTABLE.sub(" ", valid).strip(), TEXT_LIMIT)
 
 
 def with_workspace(text: str, workspace: str) -> str:

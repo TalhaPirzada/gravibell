@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# macOS & Linux Installer for Antigravity Desktop Notifier
+# macOS & Linux Installer for Gravibell
 set -e
 
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
@@ -14,7 +14,7 @@ fi
 
 OS="$(uname -s)"
 echo "=========================================================="
-echo "Installing Antigravity Desktop Notifier ($OS)"
+echo "Installing Gravibell ($OS)"
 echo "=========================================================="
 
 # Create ~/.local/bin if not exists and symlink

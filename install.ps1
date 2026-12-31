@@ -1,8 +1,8 @@
-# PowerShell Installer for Antigravity Desktop Notifier (Windows)
+# PowerShell Installer for Gravibell (Windows)
 $ErrorActionPreference = "Stop"
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "Installing Antigravity Desktop Notifier (Windows)" -ForegroundColor Cyan
+Write-Host "Installing Gravibell (Windows)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path

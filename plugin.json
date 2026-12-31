@@ -1,7 +1,7 @@
 {
   "name": "antigravity-notifier",
-  "version": "1.0.0",
-  "description": "Desktop notification and alert companion for Google Antigravity on macOS. Alerts when permission, input, or tasks are completed.",
-  "author": "Antigravity Notifier",
+  "version": "1.0.1",
+  "description": "Desktop alerts for Google Antigravity on macOS, Windows and Linux: know when an agent needs approval, asks a question, finishes or fails.",
+  "author": "Talha Pirzada",
   "hooks": "hooks.json"
 }

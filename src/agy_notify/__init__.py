@@ -1,3 +1,3 @@
-"""Antigravity Desktop Notifier: cross-platform lifecycle notifications."""
+"""Gravibell: desktop alerts for Google Antigravity."""
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"

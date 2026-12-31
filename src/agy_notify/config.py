@@ -27,6 +27,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "notify_on_all_commands": False,
     "custom_title": "Antigravity",
     "webhook_url": None,
+    "webhook_type": "auto",
     "quiet_hours": {"enabled": False, "start": "22:00", "end": "08:00"},
     "log_level": "INFO",
 }
