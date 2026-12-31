@@ -67,7 +67,7 @@ Each archive includes a `.sha256` checksum. Unpack it somewhere permanent and ru
 
 The apps aren't signed, so your system may block the first start:
 
-- **macOS:** click **Done**, then go to System Settings → Privacy & Security and click **Open Anyway**.
+- **macOS:** in the unpacked folder, run `xattr -dr com.apple.quarantine .` to allow both `agy-notify` and its small notifier app.
 - **Windows:** choose **More info → Run anyway**.
 
 ---

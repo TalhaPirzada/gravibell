@@ -138,7 +138,9 @@ class WindowsAlertTests(unittest.TestCase):
         """Send ``text`` through the Windows backend; return the ``spawn`` calls."""
         notifier = Notifier({"cooldown_seconds": 0, "custom_title": text, **settings})
         notifier.os_type = "Windows"
-        with patch("agy_notify.backends.windows.spawn") as spawn:
+        with patch("agy_notify.backends.windows.spawn") as spawn, patch(
+            "agy_notify.backends.windows.register_app"
+        ):
             notifier.notify_input_needed(text, "C:/shop")
         return [call[0] for call in spawn.call_args_list]
 
@@ -171,6 +173,20 @@ class WindowsAlertTests(unittest.TestCase):
                 shown = base64.b64decode(result.stdout).decode("utf-8")
                 self.assertEqual(shown, messages.clean_text(f"Agent prompt: {text} in [shop]"))
                 self.assertFalse(marker.exists(), "text from the agent was executed")
+
+
+    @unittest.skipUnless(platform.system() == "Windows", "needs Windows")
+    def test_app_registration(self):
+        import winreg
+
+        windows.register_app()
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, windows.APP_KEY) as key:
+            self.assertEqual(winreg.QueryValueEx(key, "DisplayName")[0], "Gravibell")
+            self.assertTrue(Path(winreg.QueryValueEx(key, "IconUri")[0]).is_file())
+        self.assertEqual(windows.find_problem(), "")
+        windows.unregister_app()
+        with self.assertRaises(OSError):
+            winreg.OpenKey(winreg.HKEY_CURRENT_USER, windows.APP_KEY)
 
 
 class WebhookFormatTests(unittest.TestCase):

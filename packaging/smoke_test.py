@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -23,6 +24,25 @@ class Receiver(BaseHTTPRequestHandler):
 
     def log_message(self, *_args):
         """Keep the output clean."""
+
+
+def shown_on_windows() -> "list[str]":
+    """Return the text of Gravibell's alerts in the notification centre."""
+    script = (
+        "[Windows.UI.Notifications.ToastNotificationManager, "
+        "Windows.UI.Notifications, ContentType = WindowsRuntime] > $null\n"
+        "[Windows.UI.Notifications.ToastNotificationManager]::History"
+        ".GetHistory('Gravibell') | ForEach-Object { $_.Content.InnerText }"
+    )
+    for _ in range(15):
+        shown = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+            capture_output=True, encoding="utf-8", errors="replace", timeout=60, check=False,
+        )
+        if shown.stdout.strip():
+            break
+        time.sleep(2)
+    return shown.stdout.splitlines()
 
 
 def main() -> None:
@@ -46,6 +66,11 @@ def main() -> None:
         assert run("hook", text=json.dumps(event)).stdout.strip() == "{}"
         assert ARRIVED.wait(60), "the webhook never arrived"
         print("Webhook arrived after the hook ended.")
+
+        if sys.platform == "win32":
+            texts = shown_on_windows()
+            assert any("in [shop]" in text for text in texts), f"no alert in {texts}"
+            print("Windows accepted the alert.")
 
         # Any HTTP answer will do: it proves the certificate was accepted.
         failed = run(

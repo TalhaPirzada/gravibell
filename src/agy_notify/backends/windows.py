@@ -7,12 +7,21 @@ which PowerShell reads as plain data.
 
 from __future__ import annotations
 
+import os
+import subprocess
 from xml.sax.saxutils import escape
 
 from ..paths import assets_dir, path_exists
 from .base import Backend
 from .common import spawn
 
+try:
+    import winreg
+except ImportError:  # not Windows
+    winreg = None  # type: ignore[assignment]
+
+APP_ID = "Gravibell"
+APP_KEY = rf"Software\Classes\AppUserModelId\{APP_ID}"
 POWERSHELL = ["powershell", "-NoProfile", "-NonInteractive", "-Command"]
 TOAST_VARIABLE = "AGY_TOAST_XML"
 SPEECH_VARIABLE = "AGY_SPEECH_TEXT"
@@ -28,7 +37,7 @@ LOAD_SCRIPT = (
 SHOW_SCRIPT = LOAD_SCRIPT + (
     "$toast = [Windows.UI.Notifications.ToastNotification]::new($doc)\n"
     "[Windows.UI.Notifications.ToastNotificationManager]"
-    "::CreateToastNotifier('Antigravity').Show($toast)"
+    f"::CreateToastNotifier('{APP_ID}').Show($toast)"
 )
 SPEAK_SCRIPT = (
     "Add-Type -AssemblyName System.Speech; "
@@ -67,9 +76,52 @@ def build_toast_xml(title: str, subtitle: str, message: str) -> str:
     )
 
 
+def register_app() -> None:
+    """Tell Windows the app's name and icon, which it needs to pop up a toast."""
+    if winreg is None:
+        return
+    try:
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, APP_KEY) as key:
+            winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, APP_ID)
+            icon = str(assets_dir() / "icon.png")
+            winreg.SetValueEx(key, "IconUri", 0, winreg.REG_SZ, icon)
+    except OSError:
+        return
+
+
+def unregister_app() -> None:
+    """Remove what ``register_app`` stored."""
+    if winreg is None:
+        return
+    try:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, APP_KEY)
+    except OSError:
+        return
+
+
+def find_problem() -> str:
+    """Prepare a toast without showing it; return what went wrong, if anything."""
+    xml = build_toast_xml("Gravibell", "", "Check")
+    try:
+        result = subprocess.run(
+            [*POWERSHELL, LOAD_SCRIPT],
+            env={**os.environ, TOAST_VARIABLE: xml},
+            capture_output=True,
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        return str(error)
+    if result.returncode == 0:
+        return ""
+    lines = result.stderr.decode("utf-8", "replace").strip().splitlines()
+    return lines[0] if lines else f"PowerShell exited with {result.returncode}"
+
+
 def notify(title: str, subtitle: str, message: str, sound: str | None) -> None:
     """Show a toast notification; the system sound event replaces ``sound``."""
     del sound
+    register_app()
     xml = build_toast_xml(title, subtitle, message)
     spawn([*POWERSHELL, SHOW_SCRIPT], {TOAST_VARIABLE: xml})
 

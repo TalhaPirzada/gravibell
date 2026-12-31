@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .backends import windows
 from .config import load_config, update_config_value
 from .doctor import run_diagnostics
 from .hooks import handle_hook_event
@@ -107,6 +108,8 @@ def cmd_uninstall(args: argparse.Namespace) -> None:
     """Remove the hook from Antigravity."""
     _, message = uninstall_hooks(not args.workspace, str(Path.cwd()))
     print(message)
+    if not args.workspace:
+        windows.unregister_app()
 
 
 def _yes_no(flag: object) -> str:

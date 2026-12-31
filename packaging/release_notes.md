@@ -8,6 +8,7 @@ This project used to be called **Antigravity Desktop Notifier**. The command is 
 
 ## Fixed
 
+- **Windows alerts now appear.** The script behind them stopped with an error before anything was shown. Alerts now also carry Gravibell's name and icon, and `agy-notify doctor` checks that they can be shown.
 - **Webhooks now arrive.** Alerts for Slack, Discord and ntfy were cut off before they were sent. Each service now also gets the message format it expects.
 - **One version of the code.** The downloads and the installers now run the same code.
 
@@ -25,7 +26,7 @@ Unpack the file somewhere permanent, open a terminal in that folder and run `./a
 
 The apps aren't signed, so your system may block the first start:
 
-- **Mac:** click **Done**, then go to System Settings → Privacy & Security and click **Open Anyway**.
+- **Mac:** in the unpacked folder, run `xattr -dr com.apple.quarantine .` to allow both `agy-notify` and its small notifier app.
 - **Windows:** choose **More info → Run anyway**.
 
 Gravibell is an unofficial project and isn't affiliated with Google.

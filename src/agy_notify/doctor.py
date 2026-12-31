@@ -9,6 +9,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from . import installer
+from .backends import windows
 from .config import home_config_dir
 from .jsonio import read_json_dict
 from .paths import assets_dir, mac_app_bundle, path_exists
@@ -45,9 +46,12 @@ def _dispatcher_macos() -> Check:
 
 def _dispatcher_windows() -> Check:
     """Report the Windows notification backend."""
-    if shutil.which("powershell"):
-        return (DISPATCHER, "PASS", "Windows PowerShell WinRT Toast Engine")
-    return (DISPATCHER, "FAIL", "PowerShell not found in PATH")
+    if not shutil.which("powershell"):
+        return (DISPATCHER, "FAIL", "PowerShell not found in PATH")
+    problem = windows.find_problem()
+    if problem:
+        return (DISPATCHER, "FAIL", f"Windows can't show alerts: {problem}")
+    return (DISPATCHER, "PASS", "Windows PowerShell WinRT Toast Engine")
 
 
 def _dispatcher_linux() -> Check:
